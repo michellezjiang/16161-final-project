@@ -167,6 +167,17 @@ body {
   line-height: 1.5;
 }
 
+.info-panel__body ul {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.info-panel__body li {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
 .info-panel__hint {
   margin: 20px 0 0;
   font-size: 14px;

@@ -16,7 +16,8 @@ const gltfLoader = new GLTFLoader();
  */
 export class Curiosity {
   static async create(def) {
-    const model = def.model ? (await gltfLoader.loadAsync(def.model)).scene : def.build();
+    // build() may be async, e.g. when it has to load an image first.
+    const model = def.model ? (await gltfLoader.loadAsync(def.model)).scene : await def.build();
     return new Curiosity(def, model);
   }
 
@@ -40,6 +41,7 @@ export class Curiosity {
     this.object.add(model);
     this.object.position.y = this.restHeight;
     if (def.restRotationY) this.object.rotation.y = def.restRotationY;
+    if (def.restZ !== undefined) this.object.userData.restZ = def.restZ; // read by Drawer.addItem
 
     this.object.userData.interactable = {
       label: () => def.name,

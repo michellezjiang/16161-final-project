@@ -56,6 +56,9 @@ src/
   curiosities/
     catalog.js                  drawer labels and objects: names, text, models
     models.js                   procedural models (ammonite, amethyst, pocket watch)
+    insuranceCard.js            AFS robot health insurance card (printed text is in CARD at the top)
+    poster.js                   2045 strike poster: assets/poster.png, aged in code
+    terminal.js                 2055 HPT-01 work terminal, after hpt-01.png
     Curiosity.js                wraps a model and makes it pick-up-able
   interaction/
     Interactor.js               hover/click picking via userData.interactable

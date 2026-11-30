@@ -96,7 +96,7 @@ export class Inspector {
       const { object, radius } = this.current;
       object.position.lerp(this.#presentationOffset(), k);
       object.quaternion.slerp(this.targetQuaternion, k);
-      const s = (FIT_RADIUS / radius) * this.zoom;
+      const s = ((this.current.def.inspectRadius ?? FIT_RADIUS) / radius) * this.zoom;
       object.scale.lerp(new THREE.Vector3(s, s, s), k);
     }
 

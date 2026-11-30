@@ -55,7 +55,8 @@ export class Drawer {
     const spacing = (this.width * 0.8) / this.items.length;
     this.items.forEach((item, i) => {
       item.position.x = -this.width * 0.4 + spacing * (i + 0.5);
-      item.position.z = this.depth * 0.12; // a little toward the front, where it's easier to see
+      // A little toward the front, where it's easier to see, unless the item says otherwise.
+      item.position.z = item.userData.restZ ?? this.depth * 0.12;
     });
   }
 

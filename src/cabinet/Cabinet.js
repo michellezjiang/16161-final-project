@@ -73,7 +73,8 @@ export class Cabinet {
     this.group.add(board(t, H, D, m.wood, { x: W / 2 - t / 2, y: y0 + H / 2 }));
     this.group.add(board(W, t, D, m.wood, { y: y0 + t / 2 }));
     this.group.add(board(W, t, D, m.wood, { y: y1 - t / 2 }));
-    this.group.add(board(W - 2 * t, H - 2 * t, t, m.woodDark, { y: y0 + H / 2, z: -D / 2 + t / 2 }));
+    // Back in the same walnut as the rest: the cabinet can stand free, so the back is on show.
+    this.group.add(board(W - 2 * t, H - 2 * t, t, m.wood, { y: y0 + H / 2, z: -D / 2 + t / 2 }));
 
     // Rails between drawer openings.
     const openingH = this.#openingHeight(rowCount);

@@ -24,9 +24,19 @@ export class InfoPanel {
     this.el.querySelector('.info-panel__subtitle').textContent = def.subtitle ?? '';
     const body = this.el.querySelector('.info-panel__body');
     body.replaceChildren(
-      ...[].concat(def.description ?? []).map((text) => {
+      // Each entry is a paragraph; an array of strings becomes a bulleted list.
+      ...[].concat(def.description ?? []).map((entry) => {
+        if (Array.isArray(entry)) {
+          const ul = document.createElement('ul');
+          for (const text of entry) {
+            const li = document.createElement('li');
+            li.textContent = text;
+            ul.appendChild(li);
+          }
+          return ul;
+        }
         const p = document.createElement('p');
-        p.textContent = text;
+        p.textContent = entry;
         return p;
       })
     );

@@ -34,14 +34,15 @@ export class MuseumRoomEnvironment {
     this.occluders = [this.interior];
 
     this.anchors = {
+      // In the middle of the room, under the chandelier, so you can walk all the way round it.
       // Scaled up so the cabinet holds its own in a full-size room, on shorter legs so the
       // top drawer sits about waist height and you can see into it from a normal distance.
-      cabinet: { position: new THREE.Vector3(0, 0, -2.82), rotationY: 0, scale: 1.35, options: { footHeight: 0.15 } },
+      cabinet: { position: new THREE.Vector3(0, 0, 0), rotationY: 0, scale: 1.35, options: { footHeight: 0.15 } },
     };
     this.viewpoints = {
-      start: { position: new THREE.Vector3(0.3, 1.6, 0.8), target: new THREE.Vector3(0, 1.0, -2.8) },
+      start: { position: new THREE.Vector3(0.3, 1.6, 2.7), target: new THREE.Vector3(0, 1.0, 0) },
       // Orbit view used on touch devices.
-      cabinet: { position: new THREE.Vector3(0.6, 2.0, -0.4), target: new THREE.Vector3(0, 0.8, -2.6) },
+      cabinet: { position: new THREE.Vector3(0.6, 2.0, 2.4), target: new THREE.Vector3(0, 0.8, 0.2) },
     };
     this.sunDirection = new THREE.Vector3(-0.78, 0.5, 0.36).normalize();
   }
@@ -320,26 +321,33 @@ export class MuseumRoomEnvironment {
     sun.shadow.normalBias = 0.04;
     this.root.add(sun, sun.target);
 
-    // Gallery spot on the cabinet from the ceiling.
+    // Gallery spots on the cabinet from the ceiling: a key light on the drawers and, since
+    // the cabinet stands free in the middle of the room, a softer one on its back.
     const { position: cab } = this.anchors.cabinet;
-    const spot = new THREE.SpotLight(0xffdcae, 26, 6, 0.5, 0.65, 1.5);
-    spot.position.set(cab.x + 0.2, H - 0.15, cab.z + 1.5);
-    spot.target.position.set(cab.x, 0.8, cab.z);
-    spot.castShadow = true;
-    spot.shadow.mapSize.set(1024, 1024);
-    spot.shadow.bias = -0.0004;
-    spot.shadow.normalBias = 0.02;
-    this.root.add(spot, spot.target);
-    const track = trackSpot({ metal: this.materials.metal });
-    track.position.set(cab.x + 0.2, H - 0.02, cab.z + 1.5);
-    this.interior.add(track);
+    for (const { dx, dz, intensity, shadowSize } of [
+      { dx: 0.2, dz: 1.5, intensity: 26, shadowSize: 1024 },
+      { dx: -0.2, dz: -1.5, intensity: 12, shadowSize: 512 },
+    ]) {
+      const spot = new THREE.SpotLight(0xffdcae, intensity, 6, 0.5, 0.65, 1.5);
+      spot.position.set(cab.x + dx, H - 0.15, cab.z + dz);
+      spot.target.position.set(cab.x, 0.8, cab.z);
+      spot.castShadow = true;
+      spot.shadow.mapSize.set(shadowSize, shadowSize);
+      spot.shadow.bias = -0.0004;
+      spot.shadow.normalBias = 0.02;
+      this.root.add(spot, spot.target);
+      const track = trackSpot({ metal: this.materials.metal });
+      track.position.set(cab.x + dx, H - 0.02, cab.z + dz);
+      track.rotation.y = dz < 0 ? Math.PI : 0; // the fitting points at the cabinet
+      this.interior.add(track);
+    }
 
     // Chandelier in the centre coffer.
     const lamp = chandelier({ drop: 0.8 });
     lamp.position.set((minX + maxX) / 2, H, (minZ + maxZ) / 2);
     this.interior.add(lamp);
 
-    // Wall sconces: a pair flanking the cabinet, and pairs on the right and front walls.
+    // Wall sconces: a pair on the back wall, and pairs on the right and front walls.
     const placements = [
       [cab.x - 1.3, minZ, 0], [cab.x + 1.3, minZ, 0],
       [maxX, -1.4, -Math.PI / 2], [maxX, 0.7, -Math.PI / 2],
