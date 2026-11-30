@@ -478,6 +478,139 @@ function drawBack(ctx, w, h) {
   );
 }
 
+// ---------------------------------------------------------------- wear
+
+function seeded(seed) {
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+}
+
+/**
+ * Years in a wallet, drawn over a finished face: yellowed and faded, the print worn off
+ * along the edges, grime worked into the border, scratches in the laminate, scuffs where
+ * a thumb rubs, and a whitened line where one corner was bent. `amount` scales it all
+ * (the front, which rubs against everything, gets more than the back).
+ */
+function wear(ctx, w, h, seed, amount = 1) {
+  const rand = seeded(seed);
+  ctx.save();
+
+  // Yellowed whites and slightly faded ink.
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = `rgba(236, 220, 182, ${0.8 * amount})`;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = `rgba(48, 44, 38, ${0.22 * amount})`;
+  ctx.fillRect(0, 0, w, h);
+
+  // Grime worked into the border, heaviest at the corners.
+  ctx.globalCompositeOperation = 'multiply';
+  const edge = (x0, y0, x1, y1) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, `rgba(150, 128, 96, ${0.6 * amount})`);
+    g.addColorStop(1, 'rgba(150, 128, 96, 0)');
+    return g;
+  };
+  const band = 60;
+  ctx.fillStyle = edge(0, 0, 0, band);
+  ctx.fillRect(0, 0, w, band);
+  ctx.fillStyle = edge(0, h, 0, h - band);
+  ctx.fillRect(0, h - band, w, band);
+  ctx.fillStyle = edge(0, 0, band, 0);
+  ctx.fillRect(0, 0, band, h);
+  ctx.fillStyle = edge(w, 0, w - band, 0);
+  ctx.fillRect(w - band, 0, band, h);
+  for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 160);
+    g.addColorStop(0, `rgba(130, 108, 78, ${0.55 * amount})`);
+    g.addColorStop(1, 'rgba(130, 108, 78, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - 160, cy - 160, 320, 320);
+  }
+  // A few grubby smudges.
+  for (let i = 0; i < 6; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const r = 40 + rand() * 120;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(170, 150, 120, ${0.26 * amount})`);
+    g.addColorStop(1, 'rgba(170, 150, 120, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+
+  // Print worn through to the white plastic along the edges.
+  ctx.fillStyle = 'rgba(236, 232, 222, 0.85)';
+  const specks = Math.round(700 * amount);
+  for (let i = 0; i < specks; i++) {
+    const side = Math.floor(rand() * 4);
+    const t = rand();
+    const depth = Math.pow(rand(), 3) * 26 + 4;
+    const sw = 1 + rand() * 5;
+    const sh = 1 + rand() * 3;
+    if (side === 0) ctx.fillRect(t * w, depth, sw, sh);
+    else if (side === 1) ctx.fillRect(t * w, h - depth, sw, sh);
+    else if (side === 2) ctx.fillRect(depth, t * h, sh, sw);
+    else ctx.fillRect(w - depth, t * h, sh, sw);
+  }
+
+  // Scuffed patches where a thumb pushes the card in and out of the wallet.
+  for (let i = 0; i < 3; i++) {
+    const x = w * (0.15 + rand() * 0.7);
+    const y = h * (0.2 + rand() * 0.6);
+    const r = 70 + rand() * 90;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255, 252, 244, ${0.14 * amount})`);
+    g.addColorStop(1, 'rgba(255, 252, 244, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Scratches in the laminate: lots of fine short ones, a few long arcs from keys and coins.
+  ctx.lineCap = 'round';
+  const scratches = Math.round(260 * amount);
+  for (let i = 0; i < scratches; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const a = rand() * Math.PI;
+    const l = 8 + Math.pow(rand(), 2) * 90;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.12 + rand() * 0.25})`;
+    ctx.lineWidth = 0.6 + rand() * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    ctx.stroke();
+  }
+  for (let i = 0; i < Math.round(9 * amount); i++) {
+    const cx = rand() * w;
+    const cy = rand() * h;
+    const r = 200 + rand() * 600;
+    const a0 = rand() * Math.PI * 2;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 + rand() * 0.2})`;
+    ctx.lineWidth = 0.8 + rand();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a0, a0 + 0.15 + rand() * 0.35);
+    ctx.stroke();
+  }
+
+  // Stress-whitened line where the bottom-right corner was bent and flattened again.
+  ctx.strokeStyle = `rgba(250, 248, 240, ${0.5 * amount})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(w - 250, h + 5);
+  ctx.quadraticCurveTo(w - 150, h - 90, w + 5, h - 190);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(250, 248, 240, ${0.18 * amount})`;
+  ctx.lineWidth = 12;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- model
 
 export function buildInsuranceCard() {
@@ -485,30 +618,33 @@ export function buildInsuranceCard() {
 
   const edge = new THREE.Mesh(
     new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false, curveSegments: 8 }),
-    new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 0.5 })
+    new THREE.MeshStandardMaterial({ color: 0xd2cab8, roughness: 0.7 }) // edge greyed with handling
   );
   edge.position.z = -T / 2;
 
-  const printed = (draw) =>
+  const printed = (draw, seed, amount) =>
     new THREE.MeshPhysicalMaterial({
-      map: canvasTexture(PX_W, PX_H, draw),
+      map: canvasTexture(PX_W, PX_H, (ctx, w, h) => {
+        draw(ctx, w, h);
+        wear(ctx, w, h, seed, amount);
+      }),
       // Matte ink under a thin glossy laminate. A broad sheen on the ink itself lays a
       // haze over the whole flat face under the inspector lights, so the base is kept
       // rough with little specular, and only the sharp clearcoat catches the light.
-      color: 0xeeeeee,
+      color: 0xe2e2e2, // keeps the yellowing visible under the bright inspector lights
       roughness: 0.9,
       specularIntensity: 0.25,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.08,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.22, // laminate dulled by years of scratches
       envMapIntensity: 0.3,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
 
-  const front = new THREE.Mesh(faceGeometry(shape), printed(drawFront));
+  const front = new THREE.Mesh(faceGeometry(shape), printed(drawFront, 35, 1));
   front.position.z = T / 2 + 0.00002;
-  const back = new THREE.Mesh(faceGeometry(shape), printed(drawBack));
+  const back = new THREE.Mesh(faceGeometry(shape), printed(drawBack, 53, 0.7));
   back.rotation.y = Math.PI; // flip over the vertical axis, like turning a card in your hand
   back.position.z = -T / 2 - 0.00002;
 
